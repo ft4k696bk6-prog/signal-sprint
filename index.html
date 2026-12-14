@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0c14">
+<title>Signal Sprint · Reflex arcade</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--acid:#d6ff55;--dim:#a1a2b9;--line:#ffffff1a;--black:#0c0d15;--pad:clamp(16px,4vw,70px)}
+body{margin:0;color:#f6f7ff;background:radial-gradient(ellipse at 75% 38%,#23253f 0%,transparent 53%),#0c0d15;font:16px Arial,Helvetica,sans-serif;min-height:100svh;overscroll-behavior:none}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(90deg,#ffffff06 1px,transparent 1px),linear-gradient(#ffffff06 1px,transparent 1px);background-size:50px 50px;mask-image:linear-gradient(100deg,#000,transparent 92%)}
+button,a{color:inherit;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}button{border:none;background:none;padding:0;font:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:3px}button:disabled{cursor:default}
+[hidden]{display:none!important}.mono,.bar,.stat small,small{font:700 12px/1.2 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.11em}
+header,.bar,.hud,.between,.target,.boardhead,.row{display:flex;align-items:center;justify-content:space-between}
+header{height:74px;padding:0 var(--pad);border-bottom:1px solid var(--line);position:relative}
+.brand,.actions,.sound,.chip{display:flex;align-items:center;gap:12px}.brand{font-weight:900;letter-spacing:-.04em;font-size:19px}.emblem{transform:skew(-22deg);width:29px;height:23px;background:linear-gradient(90deg,var(--acid) 24%,transparent 24% 38%,var(--acid) 38% 62%,transparent 62% 76%,var(--acid) 76%)}
+.actions{gap:20px}.actions a,.sound{color:#c6c6d6;font-size:13px;font-weight:600;text-decoration:none}.sound svg,.actions a svg{width:18px;vertical-align:middle}.sound{gap:7px}.actions a:hover,.sound:hover{color:white}
+main{width:min(1080px,100% - var(--pad)*2);position:relative;margin:0 auto;min-height:calc(100svh - 74px);display:grid;grid-template-columns: .91fr 1.09fr;align-items:center;gap:clamp(30px,7vw,125px);padding:30px 0}
+.intro small,.bar,.stat small,.meta{color:var(--dim)}.tag{display:inline-flex;align-items:center;gap:10px;color:var(--acid);margin-bottom:20px}.tag:before{content:"";background:currentColor;width:7px;height:7px;box-shadow:0 0 12px #d6ff5555;border-radius:50%}
+h1,h2,p{margin:0}h1{font-size:clamp(68px,7.85vw,108px);line-height:.83;letter-spacing:-.025em;text-transform:uppercase;font-weight:1000;font-style:italic;transform:scaleX(.96);transform-origin:left center}h1 i{display:block;color:var(--acid);padding-right:7px}
+.intro p{font-size:clamp(18px,1.56vw,23px);line-height:1.43;letter-spacing:-.026em;color:#cbcad9;max-width:355px;margin:26px 0}
+.primary{border-radius:14px;background:var(--acid);color:#171a0d;display:flex;align-items:center;justify-content:space-between;padding:18px 22px;gap:30px;font-weight:800;font-size:19px;letter-spacing:-.035em;width:100%;min-height:60px;box-shadow:0 5px 0 #829934;transition:filter .15s,transform .15s}.primary:active{transform:translateY(3px);box-shadow:none}.primary:hover{filter:brightness(1.09)}.primary svg{width:26px}
+.record{margin-top:27px;font-size:13px;color:var(--dim);display:flex;align-items:center;gap:8px}.record b{color:#fff;font-variant-numeric:tabular-nums}.stage{width:min(100%,60svh,528px);justify-self:center;position:relative}
+.target{gap:14px;min-height:70px;margin-bottom:14px}.chip{padding:9px 16px 9px 9px;border-radius:50px;background:#ffffff0b;border:1px solid #ffffff24;font-size:18px;font-weight:750;letter-spacing:-.03em}.chip svg{width:36px;height:36px}.target .mono{font-size:11px;color:#c2c1d6;line-height:1.55}.goal{display:flex;align-items:center;gap:12px}
+#tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(7px,1vw,13px);aspect-ratio:1;isolation:isolate;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.tile{border:1px solid #ffffff20;border-top-color:#ffffff30;position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:clamp(16px,2vw,28px);background:linear-gradient(140deg,#2c2e44,#191b2b 82%);box-shadow:inset 0 -4px 0 #0002,0 6px 0 #090a12,0 9px 14px #0002;transition:transform .08s}
+.tile svg{width:55%;height:55%;pointer-events:none;filter:drop-shadow(0 3px 12px color-mix(in srgb,currentColor 18%,transparent))}.tile .key{position:absolute;top:11%;left:12%;color:#9e9eb9;font:600 11px/1 monospace}.tile:active:enabled{transform:translateY(4px)}
+[data-s="0"]{color:var(--acid)}[data-s="1"]{color:#6bdeff}[data-s="2"]{color:#bc95ff}[data-s="3"]{color:#ffb75d}[data-s="4"]{color:#ff627a}
+.ready .tile[data-s="0"]{border:2px solid var(--acid);background:linear-gradient(135deg,#3b442a,#222b20);box-shadow:0 0 40px #d6ff551a,0 5px #0a0c12}.ready .tile[data-s="0"] svg{animation:breath 2s infinite ease-in-out}
+@keyframes breath{50%{transform:scale(1.14)}}.foot{font-size:13px;color:#b1b1c6;display:flex;gap:7px;align-items:center;justify-content:center;margin-top:22px;min-height:18px}
+.foot svg{height:15px}.hud{margin:24px 0}.stat{display:grid;gap:6px}.stat b,.result b{font-size:clamp(26px,3vw,48px);font-weight:800;letter-spacing:-.037em;font-variant-numeric:tabular-nums}.stat:last-child{text-align:right}
+#points,#final{font-size:clamp(72px,8vw,116px);letter-spacing:-.045em;font-weight:900;line-height:1;display:block;font-variant-numeric:tabular-nums}
+#time{font-variant-numeric:tabular-nums;font-weight:800;font-size:32px;letter-spacing:-.05em}.gauge{height:6px;border-radius:6px;background:#ffffff18;margin:24px 0 20px;overflow:hidden}.gauge i{display:block;background:var(--acid);height:100%;transform-origin:left}
+#combo{color:var(--acid)}.result h2{font-size:32px;letter-spacing:-.037em;margin-bottom:6px}
+#outcome{color:var(--acid);margin-top:10px}.result p{margin:16px auto 0;color:#a8a9c1;font-size:14px}.feedback{position:absolute;pointer-events:none;z-index:6;font-size:clamp(22px,3vw,46px);font-weight:950;letter-spacing:-.05em;color:white;text-shadow:0 2px 6px #000,0 0 12px #000;animation:fly .44s ease-out forwards}
+@keyframes fly{0%{opacity:1}100%{opacity:0;transform:translateY(-46px) scale(1.15)}}.good{animation:glow .19s ease-out}.bad{animation:ouch .26s ease-out}@keyframes glow{0%{background:#98b448}}@keyframes ouch{0%,55%{background:#8c263c;transform:scale(.97)}}.swap{animation:shift .3s ease-out}@keyframes shift{from{transform:scale(1.12);background:#ffffff33}}
+.board{width:min(860px,90%);margin:0 auto;padding:clamp(20px,5vh,65px) 0}.board h2{font-size:clamp(40px,6vw,80px);letter-spacing:-.038em;font-weight:950;line-height:1;margin-bottom:25px}.board .tag{margin-bottom:10px}.row{display:grid;grid-template-columns:15% 34% 23% 28%;font-size:clamp(17px,3.8vh,38px);font-variant-numeric:tabular-nums;letter-spacing:-.04em;font-weight:700;padding:1.1vh 12px;border-bottom:1px solid var(--line)}.row span:nth-last-child(-n+2){text-align:right}.row:first-child{color:var(--acid);background:#d6ff550a}.row.labels{font-size:11px;letter-spacing:.05em;color:var(--dim)}#empty{margin:60px auto;text-align:center;color:#bfbfd3}.board small{color:var(--dim);display:block;margin-top:18px}
+@media(min-width:761px) and (max-height:700px){header{height:56px}main{min-height:calc(100svh - 56px);padding:14px 0}h1{font-size:clamp(54px,12vh,88px)}.intro p{margin:16px 0}.record{margin-top:18px}.target{margin-bottom:10px;min-height:50px}}
+@media(max-width:760px){header{height:55px}.brand{font-size:17px;gap:9px}.emblem{width:22px;height:19px}.actions{gap:15px}.sound span{display:none}
+main{display:flex;flex-direction:column;justify-content:center;min-height:calc(100svh - 55px);padding:16px 0 20px;gap:12px;max-width:460px}main>section{width:100%}.stage{width:min(100%,max(240px,100svh - 386px))}.intro .tag{margin-bottom:9px;font-size:10px}h1{font-size:clamp(36px,10.5vw,54px);line-height:1;transform:none;letter-spacing:-.038em}h1 i{display:inline}.intro p{font-size:16px;margin:9px 0 12px;max-width:100%;line-height:1.3}.primary{min-height:48px;padding:11px 18px;font-size:18px}.record{margin-top:16px}.target{min-height:46px;margin:0 0 8px;gap:8px}.chip{padding:4px 10px 4px 6px;gap:5px;font-size:16px}.chip svg{width:30px;height:30px}.target .mono{font-size:10px}.goal{gap:8px}.foot{margin-top:14px;font-size:12px}.tile .key{display:none}
+.play .stage{width:min(100%,max(230px,100svh - 262px))}.play main{gap:6px}.play #tagline,.play .meta,.play .hud .stat:last-child{display:none}.play #points{font-size:47px}.play #running{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}.play .gauge{order:3;flex-basis:100%;margin:12px 0 4px}.play .hud{margin:0;gap:20px}.stat{gap:2px}.stat b{font-size:25px}.stat small{font-size:10px}#time{font-size:25px}
+.done .stage{display:none}.result{padding:24px 5px}.result .hud{margin:34px 0}#final{font-size:86px}.board .row{padding:12px 4px;font-size:20px}.row.labels{font-size:10px}}
+@media(max-width:760px) and (max-height:710px){.intro .tag,.ready .record{display:none}.stage{width:min(100%,max(215px,100svh - 330px))}.intro p{font-size:15px}.ready main{gap:10px;padding:12px 0}.intro h1{font-size:35px}}
+@media(max-height:500px) and (orientation:landscape){header{height:38px}main,.play main{display:grid;grid-template-columns:1fr 1fr;gap:15px;max-width:760px;min-height:calc(100svh - 38px);padding:10px 0}.stage,.play .stage{width:min(100%,100svh - 150px)}.intro h1{font-size:34px}.intro h1 i{display:inline}.intro p{font-size:15px;margin:10px 0}.intro .tag,.foot,.record{display:none}.target{min-height:40px}.hud{margin:12px 0}.result{padding:0}.result .hud{margin:14px 0}.result #final{font-size:52px}.done .stage{display:block}.stat b{font-size:23px}.play #points{font-size:47px}.play .hud{gap:9px}}
+@media(max-height:500px) and (orientation:landscape){
+ .result .tag{margin-bottom:6px}.result p{margin-top:10px}.result h2{font-size:26px}.result .primary,.intro .primary{min-height:44px;padding:10px 16px}.target{gap:4px}.chip{padding:4px 8px;gap:4px;font-size:15px}.chip svg{width:26px;height:26px}.target .mono{font-size:9px}.goal{gap:5px}#time{font-size:22px}
+}
+@media(min-width:761px) and (max-width:920px){.stat b{font-size:25px}.stat small{letter-spacing:.04em}.result .hud{gap:7px}.intro h1{font-size:64px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* The player can read the upcoming switch without relying on motion or colour. */
+#cue{display:grid;min-width:44px;gap:4px}#charge{display:flex;gap:3px}
+#charge i{height:4px;width:9px;border-radius:4px;background:#ffffff30}
+#charge .lit{background:var(--acid)}
+#cue.hot #label{color:#ffdc91}
+#cue.hot #charge i:last-child{outline:1px solid #ffdc91}
+#goal{white-space:nowrap}#goal.swap{animation:shift .36s ease-out}
+#race{display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid var(--line);margin:18px 0 0;padding-top:18px;color:#c5c6e0;font-weight:600;font-size:16px;font-variant-numeric:tabular-nums}
+#gap{color:var(--acid)}#gap.behind{color:#ffb75d}
+#live{color:#efeffa;display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px;padding:14px 18px;margin-bottom:16px;border:1px solid #bb97fe66;border-radius:14px;background:linear-gradient(110deg,#35284e,#1b1d34);font-variant-numeric:tabular-nums}
+#live strong{font-size:clamp(27px,4vw,48px);letter-spacing:-.04em;grid-row:1/3;grid-column:2}
+#live small{margin:0;color:#d4beff}#liveDetail{font-weight:bold;font-size:18px}
+.board{padding:clamp(14px,3vh,36px) 0}
+.board h2{font-size:clamp(32px,5vw,7.5vh);margin-bottom:2vh}
+.row{font-size:clamp(16px,3.35vh,38px);padding:.81vh 12px}
+#tiles .tile{min-width:0}
+#goal svg{flex:none}
+@media(max-width:760px){#race{order:4;flex-basis:100%;margin:5px 0 0;border:none;padding:0 0 4px;font-size:13px}.play .stage{width:min(100%,max(210px,100svh - 290px))}.foot{font-size:clamp(10px,3vw,12px);text-align:center}.board .row{font-size:clamp(15px,4.7vw,22px);padding:1vh 4px;grid-template-columns:16% 28% 30% 26%}.board .row.labels{font-size:10px}#live{padding:10px}#liveDetail{font-size:14px}}
+@media(max-height:500px) and (orientation:landscape){.play .stage{width:min(100%,100svh - 124px)}.play #running{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center}.play #tagline,.play .meta,.play .hud .stat:last-child{display:none}.play .hud{margin:0}.play .gauge{order:3;flex-basis:100%;margin:12px 0}#race{flex-basis:100%;order:4;font-size:13px;padding:4px 0;border:none;margin:0}}
+@media(max-width:359px),(max-height:430px) and (orientation:landscape){#cue{min-width:34px}#charge i{width:6px}.chip{font-size:14px;padding:3px 6px}.chip svg{width:22px;height:22px}.target{gap:4px}.goal{gap:4px}#time{font-size:20px}.play #points{font-size:37px}.play .hud{gap:12px}}
+@media(min-width:761px) and (max-height:795px){.board .row{padding:.62vh 12px}.board h2{font-size:6vh;margin-bottom:1vh}.board{padding:2vh 0}#live{padding:9px 16px;margin-bottom:10px}.board small{margin-top:10px}}
+</style>
+<body class="ready">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<path id="s0" d="M50 0 Q57 42 100 50 Q57 57 50 100 Q43 57 0 50 Q43 42 50 0Z"/>
+<circle id="s1" cx="50" cy="50" r="34" fill="none" stroke="currentColor" stroke-width="18"/>
+<path id="s2" d="M4 23H28L49 50 28 77H4L25 50ZM45 23H69L90 50 69 77H45L66 50Z"/>
+<path id="s3" d="M50 14L90 83H10Z" fill="none" stroke="currentColor" stroke-width="15" stroke-linejoin="round"/>
+<path id="s4" d="M23 23L77 77M23 77L77 23" stroke="currentColor" stroke-width="19" stroke-linecap="round"/>
+<path id="arrow" d="M3 12H21M13 4L21 12L13 20" fill="none" stroke="currentColor" stroke-width="2.4"/>
+</defs></svg>
+<header><div class="brand"><i class="emblem"></i>Signal Sprint</div>
+<div class="actions"><button id="sound" class="sound" aria-label="Toggle sound" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="wave" d="M16 9L22 15M22 9L16 15"/></svg><span id="audioText">Sound off</span></button>
+<a id="boardLink" href="?board=1" target="_blank" rel="noopener">Leaderboard <svg viewBox="0 0 24 24"><use href="#arrow" transform="rotate(-45 12 12)"/></svg></a></div></header>
+<main id="station">
+<section>
+<div class="intro" id="intro"><div class="tag mono">Reflex arcade &nbsp; / &nbsp; 25 seconds</div>
+<h1>Signal <i>Sprint</i></h1>
+<p>Tap the matching shape. It changes every four hits. Avoid red crosses.</p>
+<button class="primary" id="start">Start round <svg viewBox="0 0 24 24"><use href="#arrow"/></svg></button>
+<div class="record">Today's best <b id="best">—</b></div></div>
+<div id="running" hidden><div id="tagline" class="tag mono">Live round</div><div><div class="mono meta">Points</div><b id="points">0</b></div><div class="gauge"><i id="bar"></i></div>
+<div class="hud"><div class="stat"><small>Streak</small><b id="combo">0</b></div><div class="stat"><small>Accuracy</small><b id="precision">—</b></div><div class="stat"><small>Hits</small><b id="hits">0</b></div></div><div id="race" hidden><span id="rival"></span><b id="gap"></b></div></div>
+<div id="result" class="result" aria-live="polite" hidden>
+<div id="number" class="tag mono"></div><h2>Time's up!</h2><b id="final"></b><div class="mono" id="outcome"></div>
+<div class="hud"><div class="stat"><small>Accuracy</small><b id="accuracy"></b></div><div class="stat"><small>Median tap</small><b id="speed"></b></div><div class="stat"><small>Best streak</small><b id="peak"></b></div></div>
+<button class="primary" id="again">Next player <svg viewBox="0 0 24 24"><use href="#arrow"/></svg></button><p id="reset"></p>
+</div></section>
+<section class="stage" aria-label="Play area">
+<div class="target"><div class="goal"><span id="cue"><span class="mono" id="label">Match</span><span id="charge" hidden><i></i><i></i><i></i><i></i></span></span><span class="chip" id="goal"></span></div><span id="time">25.0s</span></div>
+<div id="tiles"></div><div class="foot" id="hint">Tap a tile or press 1–9</div></section>
+</main>
+<section id="board" class="board" hidden><div class="tag mono" id="boardDay"></div><h2>Today's top scores</h2><div id="live" hidden><small id="liveTime"></small><span id="liveDetail"></span><strong id="livePoints"></strong></div><div class="row labels mono"><span>Rank</span><span>Player</span><span>Median</span><span>Points</span></div><div id="scores"></div><p id="empty">Finish a round with points to join the board.</p><small id="status">Live on this device</small></section>
+<script>
+/* One station owns the clock. State changes only on a press or a clock tick. */
+const Sprint = (() => {
+  const ms = 25000;
+  const symbols = ['spark','ring','arrows','triangle','cross'];
+  function other(previous, length, random) {
+    if (previous < 0) return Math.floor(random()*length);
+    const n = Math.floor(random()*(length-1));
+    return n >= previous ? n+1 : n;
+  }
+  function nextBoard(s, random, switchGoal) {
+    const target = switchGoal ? other(s.target,4,random) : s.target;
+    const slot = other(s.slot,9,random);
+    // Two of each distractor and two crosses. The target is always unique.
+    const options = [0,1,2,3,4].filter(i => i !== target);
+    let tiles = [...options,...options];
+    for (let k=tiles.length-1;k>0;--k) {
+      const j = Math.floor(random()*(k+1));
+      [tiles[k],tiles[j]]=[tiles[j],tiles[k]];
+    }
+    tiles.splice(slot,0,target);
+    return {target,slot,tiles};
+  }
+  function ready() {
+    return {phase:'ready', score:0, hits:0, misses:0, streak:0, peak:0,
+      target:0, slot:4, tiles:[1,3,2,4,0,1,2,3,4], times:[], trace:[], left:ms};
+  }
+  function start(now, random=Math.random) {
+    const s=ready();
+    return {...s, phase:'play', start:now, changed:now, lock:now+100,
+      ...nextBoard({...s,slot:-1},random,false)};
+  }
+  function tick(s,now) {
+    if (s.phase!=='play') return s;
+    const left=Math.max(0,ms-(now-s.start));
+    return {...s,left,phase:left>0?'play':'done'};
+  }
+  // Only accepted inputs change the pace line. Penalties must replay as well.
+  function record(s,now,score){
+    return [...s.trace,[Math.floor(now-s.start),score]];
+  }
+  function validTrace(r){
+    const t=r?.trace;
+    return Array.isArray(t) && t.length>0 && t.length<=250 && t.every((point,i)=>
+      Array.isArray(point) && point.length===2 && Number.isInteger(point[0]) &&
+      point[0]>=100 && point[0]<ms && (!i||point[0]>t[i-1][0]) &&
+      Number.isSafeInteger(point[1]) && point[1]>=0 && point[1]<=72500)
+      && t[t.length-1][1]===r.score;
+  }
+  function paceAt(trace,elapsed){
+    let low=0,high=trace.length;
+    while(low<high){
+      const mid=(low+high)>>>1;
+      if(trace[mid][0]<=elapsed)low=mid+1;else high=mid;
+    }
+    return low ? trace[low-1][1] : 0;
+  }
+  function tap(s,slot,now,random=Math.random) {
+    s=tick(s,now);
+    if (s.phase!=='play'||now<s.lock||!Number.isInteger(slot)||slot<0||slot>=9) return {state:s};
+    if (slot!==s.slot) {
+      const loss=Math.min(s.score,s.tiles[slot]===4?120:60);
+      return {delta:-loss,ok:false,state:{...s,score:s.score-loss,trace:record(s,now,s.score-loss),streak:0,misses:s.misses+1,lock:now+320}};
+    }
+    const reaction=Math.round(now-s.changed);
+    const streak=s.streak+1;
+    const hits=s.hits+1;
+    const gain=100+Math.max(0,Math.round((1000-reaction)/10))+Math.min(streak-1,10)*10;
+    return {ok:true,delta:gain,state:{...s,score:s.score+gain,trace:record(s,now,s.score+gain),hits,streak,
+      peak:Math.max(s.peak,streak),times:[...s.times,reaction],changed:now,lock:now+100,
+      ...nextBoard(s,random,hits%4===0)}};
+  }
+  function summary(s) {
+    const a=s.times.slice().sort((a,b)=>a-b), mid=Math.floor(a.length/2);
+    return {score:s.score,peak:s.peak,hits:s.hits,
+      accuracy:Math.round(100*s.hits/Math.max(1,s.hits+s.misses)),
+      median:a.length ? Math.round((a[mid]+a[Math.floor((a.length-1)/2)])/2) : null};
+  }
+  function day(date=new Date()) {
+    return [date.getFullYear(),date.getMonth()+1,date.getDate()].join('-');
+  }
+  function rank(records,today) {
+    if(!Array.isArray(records))return [];
+    return records.filter(r=>r && r.day===today && /^P[0-9]{4,9}$/.test(r.id)
+      && Number.isSafeInteger(r.score) && r.score>0 && Number.isInteger(r.median) && r.median>0)
+      .sort((a,b)=>b.score-a.score || a.median-b.median).slice(0,10);
+  }
+  return {ms,paceAt,validTrace,symbols,ready,start,tick,tap,summary,day,rank};
+})();
+if(typeof module!=='undefined') module.exports=Sprint;
+
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const showBoard=new URLSearchParams(location.search).get('board')==='1';
+const key='signal.sprint.1', reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pretty=n=>n.toLocaleString('en-US');
+const icon=i=>'<svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><use href="#s'+i+'"/></svg>';
+let ram=[], guest=0, storage=true, feed;
+try { feed=new BroadcastChannel(key+'.live') } catch { /* Local scores still work. */ }
+if(showBoard && feed){
+  let expiry;
+  feed.onmessage=({data})=>{
+    clearTimeout(expiry);
+    $('live').hidden=!data;
+    if(!data)return;
+    $('livePoints').textContent=pretty(data.score);
+    $('liveTime').textContent='Live  /  '+data.time+' left';
+    $('liveDetail').textContent=data.detail;
+    expiry=setTimeout(()=>{$('live').hidden=true},2000);
+  };
+}
+function read(){
+  if(!storage)return ram;
+  try {ram=JSON.parse(localStorage.getItem(key)||'[]');return ram}catch {storage=false;return ram}
+}
+function records(){return Sprint.rank(read(),Sprint.day())}
+function storeScore(stats){
+  const day=Sprint.day(),entries=records();
+  try{guest=Math.max(guest,Number(localStorage.getItem(key+'.counter'))||0)}catch{storage=false}
+  const id='P'+String(++guest).padStart(4,'0');
+  ram=Sprint.rank([...entries,{...stats,id,day}],day);
+  try{
+    localStorage.setItem(key+'.counter',String(guest));
+    localStorage.setItem(key,JSON.stringify(ram));
+  }catch{storage=false}
+  return {id,index:ram.findIndex(r=>r.id===id)};
+}
+function updateBoard(){
+  const rows=records();
+  if(!showBoard){
+    $('best').textContent=rows.length?pretty(rows[0].score)+' pts · '+rows[0].id:'Set the first score';
+    return;
+  }
+  $('scores').replaceChildren();
+  $('boardDay').textContent=new Date().toLocaleDateString('en-GB',{month:'long',day:'numeric'})+' / Top ten';
+  rows.forEach((s,i)=>{
+    const row=document.createElement('div');row.className='row';
+    for (const text of [String(i+1).padStart(2,'0'),s.id,s.median+' ms',pretty(s.score)]) {
+      const col=document.createElement('span');col.textContent=text;row.append(col);
+    }
+    $('scores').append(row);
+  });
+  $('empty').hidden=rows.length>0;
+  $('status').textContent=storage?'Local ranking · ties go to the faster median tap':'Storage unavailable · use the same local server on both screens';
+}
+if(showBoard) {
+  $('station').hidden=true;$('sound').hidden=true;$('board').hidden=false;
+  $('boardLink').textContent='Play game';$('boardLink').href=location.pathname;$('boardLink').target='_self';
+} else {setupGame()}
+updateBoard();window.addEventListener('storage', updateBoard);setInterval(updateBoard,15000);
+
+function setupGame(){
+  let rival=null, lastLive=-Infinity, lastDiff=null;
+  function showPace(){
+    if(s.phase!=='play')return;
+    const elapsed=Sprint.ms-s.left;
+    if(rival){
+      const diff=s.score-Sprint.paceAt(rival.trace,elapsed);
+      if(diff!==lastDiff){
+        lastDiff=diff;
+        $('gap').textContent=diff===0?'Level':pretty(Math.abs(diff))+(diff>0?' ahead':' behind');
+        $('gap').classList.toggle('behind',diff<0);
+      }
+    }
+    if(feed && elapsed-lastLive>=200){
+      lastLive=elapsed;
+      const detail=rival ? $('gap').textContent+' vs '+rival.id : s.hits+' hits  ·  ×'+s.streak+' streak';
+      feed.postMessage({score:s.score,time:$('time').textContent,detail});
+    }
+  }
+  let s=Sprint.ready(), context, enabled=false, raf, resetAt=0, interval, resultAt=0;
+  function sound(freq,len=.085){
+    if(!enabled || !context)return;
+    if(context.state==='suspended')context.resume().catch(()=>{});
+    const osc=context.createOscillator(),gain=context.createGain();
+    osc.connect(gain);gain.connect(context.destination);
+    const now=context.currentTime;
+    osc.frequency.value=freq;osc.type='sine';gain.gain.setValueAtTime(.0001,now);
+    gain.gain.exponentialRampToValueAtTime(.1,now+.008);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+len);
+    osc.start(now);osc.stop(now+len+.01);
+  }
+  $('sound').onclick=()=>{
+    try{context ||= new (window.AudioContext||window.webkitAudioContext)()}catch{$('audioText').textContent='Unavailable';return}
+    enabled=!enabled;
+    $('sound').setAttribute('aria-pressed',String(enabled));$('audioText').textContent=enabled?'Sound on':'Sound off';
+    $('wave').setAttribute('d',enabled?'M16 8Q20 12 16 16M19 5Q26 12 19 19':'M16 9L22 15M22 9L16 15');
+    sound(700);
+  };
+  const pads=Array.from({length:9},(_,i)=>{
+    const b=document.createElement('button');b.className='tile';
+    b.addEventListener('pointerdown',e=>{if(e.isPrimary && e.button===0){e.preventDefault();press(i)}});
+    b.addEventListener('click',e=>{if(e.detail===0)press(i)});
+    $('tiles').append(b);return b;
+  });
+  function screen(){
+    document.body.className=s.phase;
+    $('intro').hidden=s.phase!=='ready';$('running').hidden=s.phase!=='play';$('result').hidden=s.phase!=='done';
+    $('boardLink').hidden=s.phase==='play';
+    $('race').hidden=!rival || s.phase!=='play';
+    if(rival)$('rival').textContent='Pace vs '+rival.id;
+    $('charge').hidden=s.phase!=='play';
+    $('hint').textContent=s.phase==='done'?'Round complete':s.phase==='ready'?'Tap Start or the highlighted tile':'Wrong −60  ·  Cross −120  ·  Match +100 or more';
+  }
+  function board(){
+    const goal=$('goal');
+    const hits=s.hits%4;
+    const hot=s.phase==='play' && hits===3;
+    $('label').textContent=hot?'Last':s.phase==='done'?'Final':'Match';
+    $('cue').classList.toggle('hot',hot);
+    $('charge').setAttribute('aria-label',(4-hits)+' hits until target changes');
+    Array.from($('charge').children).forEach((el,i)=>el.classList.toggle('lit',i<hits));
+    if(goal.dataset.s!==String(s.target)){
+      goal.dataset.s=s.target;goal.innerHTML=icon(s.target)+' '+['Spark','Ring','Arrows','Triangle'][s.target];
+      goal.classList.remove('swap');void goal.offsetWidth;goal.classList.add('swap');
+    }
+    pads.forEach((pad,i)=>{
+      const symbol=s.tiles[i];
+      pad.dataset.s=symbol;pad.disabled=s.phase==='done'||(s.phase==='ready'&&s.slot!==i);
+      pad.setAttribute('aria-label',(s.phase==='ready'&&i===4?'Start round · ':'')+(i+1)+' '+Sprint.symbols[symbol]);
+      pad.innerHTML=icon(symbol)+'<span class="key">'+(i+1)+'</span>';
+    });
+    const stat=Sprint.summary(s);
+    $('points').textContent=pretty(s.score);$('combo').textContent='×'+s.streak;
+    $('precision').textContent=s.hits+s.misses ? stat.accuracy+'%':'—';$('hits').textContent=s.hits;
+    clock();
+  }
+  function clock(){
+    $('time').textContent=(Math.ceil(s.left/100)/10).toFixed(1)+'s';
+    const color=s.left<=5000?'#ff8b95':'var(--acid)';
+    $('time').style.color=s.left<=5000?color:'';
+    $('bar').style.background=color;
+    showPace();
+    $('bar').style.transform='scaleX('+s.left/Sprint.ms+')';
+  }
+  function frame(){
+    s=Sprint.tick(s,performance.now());clock();
+    if(s.phase==='done'){finish();return}
+    raf=requestAnimationFrame(frame);
+  }
+  function start(){
+    if(s.phase==='play'||(s.phase==='done'&&performance.now()-resultAt<500))return;
+    clearInterval(interval);cancelAnimationFrame(raf);
+    pads.forEach(b=>b.classList.remove('good','bad'));
+    const top=records()[0];
+    rival=Sprint.validTrace(top)?top:null;
+    lastDiff=null;lastLive=-Infinity;
+    s=Sprint.start(performance.now());screen();board();sound(460);frame();
+  }
+  function press(i){
+    if(s.phase==='ready'&&i===s.slot){start();return}
+    if(s.phase!=='play')return;
+    const event=Sprint.tap(s,i,performance.now());s=event.state;
+    if(s.phase==='done'){finish();return}
+    if(event.ok===undefined)return;
+    const b=pads[i];board();
+    b.classList.remove('good','bad');void b.offsetWidth;
+    b.classList.add(event.ok?'good':'bad');
+    if(event.ok && s.hits%4===0)sound(1150,.15);
+    sound(event.ok?480+Math.min(s.streak,12)*40:135,event.ok ? .08 : .16);
+    if(!reduced){
+      const pop=document.createElement('span');pop.className='feedback';
+      pop.textContent=event.ok?'+'+event.delta:event.delta?String(event.delta):'MISS';
+      b.append(pop);setTimeout(()=>pop.remove(),490);
+    }
+  }
+  function finish(){
+    cancelAnimationFrame(raf);resultAt=performance.now();
+    feed?.postMessage(null);
+    const stat=Sprint.summary(s),{id,index}=storeScore({...stat,trace:s.trace});
+    $('number').textContent='Player '+id+' / '+stat.hits+' hits';
+    $('final').textContent=pretty(stat.score);$('accuracy').textContent=stat.accuracy+'%';
+    $('peak').textContent=stat.peak;
+    $('speed').textContent=stat.median?stat.median+'ms':'—';
+    $('outcome').textContent=index>=0?'#'+(index+1)+' today':stat.score?'Outside today’s top ten':'Try another round';
+    screen();board();updateBoard();sound(310,.22);resetAt=resultAt+12000;
+    $('again').disabled=true;
+    function auto(){
+      $('again').disabled=performance.now()-resultAt<500;
+      const left=Math.ceil((resetAt-performance.now())/1000);
+      $('reset').textContent='Returns to start in '+left+'s';
+      if(left<=0){clearInterval(interval);s=Sprint.ready();screen();board();updateBoard()}
+    }
+    auto();interval=setInterval(auto,250);
+  }
+  $('start').onclick=start;$('again').onclick=start;
+  window.addEventListener('keydown',e=>{
+    if(e.repeat && (e.code==='Space'||e.code==='Enter')){e.preventDefault();return}
+    if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
+    if(/^[1-9]$/.test(e.key)){e.preventDefault();press(Number(e.key)-1)}
+    else if(e.code==='Space' && s.phase!=='play'&&e.target!==$('sound')){e.preventDefault();start()}
+  });
+  screen();board();
+}
+
+</script>
+</body></html>
